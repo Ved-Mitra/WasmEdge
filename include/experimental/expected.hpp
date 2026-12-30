@@ -526,7 +526,7 @@ template <class E> struct expected_storage_base<void, E, false, false> {
             enable_if_t<is_constructible_v<E, Args...>> * = nullptr,
             bool NoExcept = is_nothrow_constructible_v<E, Args...>>
   constexpr expected_storage_base(unexpect_t, Args &&...args) noexcept(NoExcept)
-      : m_has_val(false), m_unex(std::forward<Args>(args)...) {}
+      : m_has_val(false), m_unex(in_place, std::forward<Args>(args)...) {}
   template <class U, class... Args,
             enable_if_t<is_constructible_v<E, initializer_list<U>, Args...>> * =
                 nullptr,
@@ -534,7 +534,8 @@ template <class E> struct expected_storage_base<void, E, false, false> {
                 is_nothrow_constructible_v<E, initializer_list<U>, Args...>>
   constexpr expected_storage_base(unexpect_t, initializer_list<U> il,
                                   Args &&...args) noexcept(NoExcept)
-      : m_has_val(false), m_unex(std::move(il), std::forward<Args>(args)...) {}
+      : m_has_val(false),
+        m_unex(in_place, std::move(il), std::forward<Args>(args)...) {}
 
   ~expected_storage_base() noexcept(is_nothrow_destructible_v<E>) {
     if (!m_has_val) {
@@ -569,7 +570,7 @@ template <class E> struct expected_storage_base<void, E, false, true> {
             enable_if_t<is_constructible_v<E, Args...>> * = nullptr,
             bool NoExcept = is_nothrow_constructible_v<E, Args...>>
   constexpr expected_storage_base(unexpect_t, Args &&...args) noexcept(NoExcept)
-      : m_has_val(false), m_unex(std::forward<Args>(args)...) {}
+      : m_has_val(false), m_unex(in_place, std::forward<Args>(args)...) {}
   template <class U, class... Args,
             enable_if_t<is_constructible_v<E, initializer_list<U>, Args...>> * =
                 nullptr,
@@ -577,7 +578,8 @@ template <class E> struct expected_storage_base<void, E, false, true> {
                 is_nothrow_constructible_v<E, initializer_list<U>, Args...>>
   constexpr expected_storage_base(unexpect_t, initializer_list<U> il,
                                   Args &&...args) noexcept(NoExcept)
-      : m_has_val(false), m_unex(std::move(il), std::forward<Args>(args)...) {}
+      : m_has_val(false),
+        m_unex(in_place, std::move(il), std::forward<Args>(args)...) {}
 
   ~expected_storage_base() noexcept = default;
 
@@ -1393,7 +1395,11 @@ public:
       traits::template is_nothrow_other_copy_constructible_v<U, G>)
       : impl_base(detail::no_init), ctor_base(in_place) {
     if (rhs.has_value()) {
-      this->construct_value(*rhs);
+      if constexpr (is_void_v<T>) {
+        this->construct_value();
+      } else {
+        this->construct_value(*rhs);
+      }
     } else {
       this->construct_error(rhs.error());
     }
@@ -1407,7 +1413,11 @@ public:
       traits::template is_nothrow_other_copy_constructible_v<U, G>)
       : impl_base(detail::no_init), ctor_base(in_place) {
     if (rhs.has_value()) {
-      this->construct_value(*rhs);
+      if constexpr (is_void_v<T>) {
+        this->construct_value();
+      } else {
+        this->construct_value(*rhs);
+      }
     } else {
       this->construct_error(rhs.error());
     }
@@ -1421,7 +1431,11 @@ public:
       traits::template is_nothrow_other_move_constructible_v<U, G>)
       : impl_base(detail::no_init), ctor_base(in_place) {
     if (rhs.has_value()) {
-      this->construct_value(*std::move(rhs));
+      if constexpr (is_void_v<T>) {
+        this->construct_value();
+      } else {
+        this->construct_value(*std::move(rhs));
+      }
     } else {
       this->construct_error(std::move(rhs).error());
     }
@@ -1435,7 +1449,11 @@ public:
       traits::template is_nothrow_other_move_constructible_v<U, G>)
       : impl_base(detail::no_init), ctor_base(in_place) {
     if (rhs.has_value()) {
-      this->construct_value(*std::move(rhs));
+      if constexpr (is_void_v<T>) {
+        this->construct_value();
+      } else {
+        this->construct_value(*std::move(rhs));
+      }
     } else {
       this->construct_error(std::move(rhs).error());
     }
